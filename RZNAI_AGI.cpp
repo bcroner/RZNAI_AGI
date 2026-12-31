@@ -814,7 +814,9 @@ __int32 read_from_recall_new(AGI_Sys *stm, __int32 previous_input_state, __int32
             return 0;
         while (cur_entry != 0 && cur_entry->init_state == previous_input_state && cur_entry->action_out != previous_output_action)
             cur_entry = cur_entry->next;
-        if (cur_entry == 0)
+        // past this state's entries: the action was never tried here, and
+        // cur_entry, if any, belongs to another state in the same bucket
+        if (cur_entry == 0 || cur_entry->init_state != previous_input_state)
             return 0;
 
         __int32 ret_val = cur_entry->vect_state;
@@ -841,7 +843,9 @@ __int32 read_from_recall_new(AGI_Sys *stm, __int32 previous_input_state, __int32
             return 0;
         while (cur_entry != 0 && cur_entry->init_state == previous_input_state && cur_entry->action_out != previous_output_action)
             cur_entry = cur_entry->next;
-        if (cur_entry == 0)
+        // past this state's entries: the action was never tried here, and
+        // cur_entry, if any, belongs to another state in the same bucket
+        if (cur_entry == 0 || cur_entry->init_state != previous_input_state)
             return 0;
 
         __int32 ret_val = cur_entry->vect_state;

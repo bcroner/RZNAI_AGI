@@ -1,4 +1,5 @@
-// Knowledge Bank test: create_dict_entry, remove_dict_entry and executeBFS.
+// Knowledge Bank test: create_dict_entry, remove_dict_entry, executeBFS
+// and read_from_recall_new.
 //
 // Linux / macOS:
 //   g++ -std=c++17 -D__int32=int "-D__int64=long long" -o kb_test tests/knowledge_bank_test.cpp && ./kb_test
@@ -102,6 +103,19 @@ int main() {
         check(b.holds(Ref{{{7, 3}, 3}}), "remove first and last; removing what is absent does nothing");
         b.forget(7, 3);
         check(b.holds(Ref()), "remove the only entry");
+    }
+
+    for (int rw = 0; rw < 2; rw++) {   // recall along the path 5 -> 6 -> 7, for a reward and for a disincentive
+        AGI_Sys* s = instantiate();
+        const __int32 P = s->kbpsz;
+        create_dict_entry(s->Knowledge_Bank, P, 5, 1, 6);
+        create_dict_entry(s->Knowledge_Bank, P, 6, 1, 7);
+        create_dict_entry(s->Knowledge_Bank, P, 5 + P, 1, 999);      // another state in 5's bucket
+        s->Current_Input = 5 << (s->sensory_bits + 1);
+        if (rw) simp_vector_append(&s->rewards, &s->rwtop, &s->rwcap, 7);
+        else simp_vector_append(&s->dsnctvs, &s->dvtop, &s->dvcap, 7);
+        check(read_from_recall_new(s, 5, 1, rw != 0) == ((6 << 2) | (rw << 1) | 1), "recall of a known action");
+        check(read_from_recall_new(s, 5, 2, rw != 0) == 0, "recall of an action never tried finds nothing");
     }
 
     // random banks against std::map
