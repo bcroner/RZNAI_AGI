@@ -179,15 +179,27 @@ Dict_Entry** create_dict (__int64 prime_sz) {
 
 }
 
+// Does entry e come before (is, ao)? Chains are sorted by state, then action.
+static bool kb_before(const Dict_Entry* e, __int32 is, __int32 ao) {
+
+    return e->init_state < is || (e->init_state == is && e->action_out < ao);
+}
+
+// The first entry of a bucket is a placeholder: it holds no transition, and
+// executeBFS() starts at its ->next. So both functions below only ever compare
+// p->next with the key, never p itself. p stops at the last entry that belongs
+// before (is, ao), which keeps every chain sorted, with one entry per
+// (state, action) and the entries of a state next to each other. executeBFS()
+// relies on that: it stops at the end of the first run of a state.
 void create_dict_entry(Dict_Entry** d, __int64 prime_sz, __int32 is, __int32 ao, __int32 vs) {
 
     Dict_Entry* p = d [kb_bucket(is, prime_sz)];
 
-    while (p->next != 0 && ( p->init_state < is || (p->init_state == is && p->action_out < ao)))
+    while (p->next != 0 && kb_before(p->next, is, ao))
         p = p->next;
 
-    if (p->init_state == is && p->action_out == ao)
-        p->vect_state = vs;
+    if (p->next != 0 && p->next->init_state == is && p->next->action_out == ao)
+        p->next->vect_state = vs;
     else {
         Dict_Entry* temp = p->next;
         p->next = new Dict_Entry();
@@ -204,13 +216,10 @@ void remove_dict_entry (Dict_Entry** d, __int64 prime_sz, __int32 is, __int32 ao
 
     Dict_Entry* p = d[kb_bucket(is, prime_sz)];
 
-    if (p->next == 0)
-        return;
-
-    while (p->next->next != 0 && (p->next->init_state == is || p->next->action_out == ao))
+    while (p->next != 0 && kb_before(p->next, is, ao))
         p = p->next;
 
-    if (p->next->init_state == is && p->next->action_out == ao) {
+    if (p->next != 0 && p->next->init_state == is && p->next->action_out == ao) {
         Dict_Entry* dump = p->next;
         p->next = p->next->next;
         delete dump;
